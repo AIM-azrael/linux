@@ -1,0 +1,96 @@
+重新安装yum源
+1.卸载原有yum：
+# sudo rpm -qa|grep yum
+    yum-utils-1.1.31-34.el7.noarch
+    yum-3.4.3-132.el7.centos.0.1.noarch
+    PackageKit-yum-1.0.7-5.el7.centos.x86_64
+    yum-langpacks-0.4.2-4.el7.noarch
+    yum-plugin-fastestmirror-1.1.31-34.el7.noarch
+    yum-metadata-parser-1.1.4-10.el7.x86_64
+#  rpm -qa|grep yum|xargs rpm -e --nodeps**
+
+2.下载yum包
+# sudo wget  http://mirrors.aliyun.com/centos-vault/7.5.1804/os/x86_64/Packages/yum-3.4.3-158.el7.centos.noarch.rpm
+# sudo wget http://mirrors.aliyun.com/centos-vault/7.5.1804/os/x86_64/Packages/yum-metadata-parser-1.1.4-10.el7.x86_64.rpm
+# sudo wget http://mirrors.aliyun.com/centos-vault/7.5.1804/os/x86_64/Packages/yum-plugin-fastestmirror-1.1.31-45.el7.noarch.rpm
+# sudo wget http://mirrors.aliyun.com/centos-vault/7.5.1804/os/x86_64/Packages/python-iniparse-0.4-9.el7.noarch.rpm
+# sudo wget http://mirrors.aliyun.com/centos-vault/7.5.1804/os/x86_64/Packages/python-urlgrabber-3.10-8.el7.noarch.rpm
+
+
+3.安装
+# sudo rpm -ivh python-iniparse-0.4-9.el7.noarch.rpm
+	    Preparing...                          ################################# [100%]
+        package python-iniparse-0.4-9.el7.noarch is already installed
+
+# sudo rpm -ivh python-urlgrabber-3.10-8.el7.noarch.rpm			
+#安装时报错，提示系统上已经安装了一个版本，需要卸载之前的，如下报错
+          Preparing...                          ################################# [100%]
+          file /usr/lib/python2.7/site-packages/urlgrabber/grabber.py from install of python-urlgrabber-       3.10-8.el7.noarch conflicts with file from package python-urlgrabber-3.10-7.el7.noarch
+          file /usr/lib/python2.7/site-packages/urlgrabber/grabber.pyc from install of python-urlgrabber-3.10-8.el7.noarch conflicts with file from package python-urlgrabber-3.10-7.el7.noarch
+          file /usr/lib/python2.7/site-packages/urlgrabber/grabber.pyo from install of python-urlgrabber-3.10-8.el7.noarch conflicts with file from package python-urlgrabber-3.10-7.el7.noarch
+           
+
+#rpm -qa python-urlgrabber python-urlgrabber-3.10-7.el7.noarch			
+  			查看已安装的包
+ 
+# rpm -e python-urlgrabber --nodeps
+  			卸载已安装的包        
+
+#重新安装
+# sudo rpm -ivh python-urlgrabber-3.10-8.el7.noarch.rpm			
+	        Preparing...                          ################################# [100%]
+	        Updating / installing...
+   		   1:python-urlgrabber-3.10-8.el7     ################################# [100%]
+   		   
+# sudo  rpm -ivh yum-metadata-parser-1.1.4-10.el7.x86_64.rpm
+
+剩下的这两个包需要一起安装
+#sudo rpm -ivh yum-plugin-fastestmirror-1.1.31-45.el7.noarch.rpm  yum-3.4.3-158.el7.centos.noarch.rpm	
+       #提示rpm版本太低，需要升级，大家可以一开始就下载
+	   error: Failed dependencies:
+       rpm >= 0:4.11.3-22 is needed by yum-3.4.3-158.el7.centos.noarch
+
+#sudo wget http://vault.centos.org/7.5.1804/os/x86_64/Packages/rpm-4.11.3-32.el7.x86_64.rpm
+        下载安装包
+
+#rpm -Uvh rpm-4.11.3-32.el7.x86_64.rpm --nodeps
+       升级rpm安装包
+ 
+#sudo rpm -ivh yum-plugin-fastestmirror-1.1.31-45.el7.noarch.rpm  yum-3.4.3-158.el7.centos.noarch.rpm
+       重新安装剩下的两个包
+	Preparing...                          ################################# [100%]
+	Updating / installing...
+  	 1:yum-3.4.3-158.el7.centos         ################################# [ 50%]
+   	 2:yum-plugin-fastestmirror-1.1.31-4################################# [100%]
+
+运行查看yum版本
+#yum -v
+
+4.使用阿里yum源
+cd /etc/yum.repos.d
+备份旧的配置文件  
+mv CentOS-Base.repo CentOS-Base.repo.bak
+下载阿里源的文件
+wget -O /etc/yum.repos.d/epel.repo http://mirrors.aliyun.com/repo/Centos-7.repo
+记得替换路径  http://mirrors.aliyun.com/centos-vault/7.5.1804/os/x86_64/
+或自己编辑CentOS-Base.repo文件
+sudo tee /etc/yum.repos.d/CentOS-Base.repo > /dev/null <<'EOF'
+[base]
+name=CentOS-7.5.1804 - Base
+baseurl=http://mirrors.aliyun.com/centos-vault/7.5.1804/os/x86_64/
+gpgcheck=0
+enabled=1
+EOF
+
+sudo yum clean all
+sudo yum makecache
+
+
+# 5.清理缓存
+yum clean all
+
+# 6.重新生成缓存
+yum makecache
+
+# 7. 再次查看yum源信息
+yum repolist
