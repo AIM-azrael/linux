@@ -1,0 +1,104 @@
+网络：
+cat > /etc/sysconfig/network-scripts/ifcfg-ens33 <<'EOF'
+TYPE=Ethernet
+BOOTPROTO=static
+NAME=ens33
+DEVICE=ens33
+ONBOOT=yes
+IPADDR=192.168.2.226
+NETMASK=255.255.255.0
+GATEWAY=192.168.2.1
+DNS1=223.5.5.5
+
+systemctl restart network
+
+
+检查监听：
+
+ss -lntp | grep -E ':80|:8080'
+
+必须出现 0.0.0.0:80 / 0.0.0.0:8080 或 :::80 / :::8080。
+
+2. 防火墙放行
+firewall-cmd --permanent --add-port=80/tcp
+firewall-cmd --permanent --add-port=8080/tcp
+firewall-cmd --reload
+firewall-cmd --list-ports   # 查看已放行
+
+立即停止正在运行的防火墙服务（临时生效）
+systemctl stop firewalld.service
+禁用防火墙服务的开机自启（永久生效）
+systemctl disable firewalld.service
+若用 iptables：
+
+iptables -I INPUT -p tcp --dport 80   -j ACCEPT
+iptables -I INPUT -p tcp --dport 8080 -j ACCEPT
+
+# 重启网络
+systemctl restart network
+ 
+# 看网关 / DNS
+ip route | grep default
+cat /etc/resolv.conf
+ 
+# 实时抓包
+tcpdump -i ens33 -nn host 192.168.2.27
+ 
+# Windows 清 ARP 缓存
+arp -d *
+
+
+
+
+selinux的关闭
+
+Linux系统：selinux规则配置详解
+SELinux（Security-Enhanced Linux）是一个Linux内核模块，它实现了强制访问控制（MAC）机制，可以对系统中的各种资源（文件、进程、网络端口等）进行细粒度的访问控制，从而提高了系统的安全性主要作用是强化系统的安全性，通过访问控制来防止恶意程序对系统进行攻击。它可以限制程序的权限，防止它们对系统资源进行未经授权的访问和操作，从而有效地保护系统免受攻击。
+
+1、暂时关闭
+setenforce 0
+
+2、永久关闭
+vi /etc/selinux/config
+修改配置项：SELINUX=disabled，默认：#SELINUX=enforcing
+
+# 重启服务器
+reboot
+
+被永久关闭的selinux，如果需要重新开启，那么需要手动编辑配置文件。如果直接使用：setenforce 0 将会报错：“setenforce: SELinux is disabled”；
+3、重新开启selinux
+vi /etc/selinux/config
+将配置项：SELINUX=disabled，改为：SELINUX=enforcing 或 SELINUX=permissive
+
+# 重启服务器
+reboot
+4、selinux的模式
+enforcing：强制模式，SELinux 正在运行中，已经在限制 domain/type。
+permissive：宽容模式：SELinux 正在运行中，但仅发出警告信息,并不会实际限制 domain/type 的存取(permissive模式可以用在测试环境中供调试规则时使用)。
+disabled：关闭，SELinux 不再运行。
+5、selinux状态查看
+5.1 方式1
+# 查看当前的运行模式
+getenforce
+5.2 方式2
+# 可以查看selinux的概要状态信息
+sestatus
+5.3 方式3
+# 可以查看selinux的详情状态信息
+sestatus -v
+6、关闭防火墙
+6.1 临时关闭防火墙
+# 临时关闭防火墙
+systemctl stop firewalld.service
+# 或者
+systemctl stop firewalld
+6.2 永久关闭防火墙
+# 永久关闭防火墙（必须先临时关闭防火墙，再执行该命令，才能行永久关闭）
+systemctl disable firewalld.service
+# 或者
+systemctl disable firewalld
+6.3 开启防火墙(永久关闭的防火墙)
+# 开启防火墙
+systemctl enable firewalld.service
+# 或者
+systemctl enable firewalld
